@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% comment %}
+  task_confirm_delete.html — Confirmation page shown before deleting a task.
+
+  Django's DeleteView sends a GET request here first (show the page),
+  then the user must POST to confirm the deletion.
+
+  Context variables:
+    task — the Task instance about to be deleted
+{% endcomment %}
+
+{% block title %}Delete Task — Task Manager{% endblock %}
+
+{% block content %}
+
+<!-- ── Breadcrumb ─────────────────────────────────────────────────── -->
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'task-list' %}">Tasks</a></li>
+    <li class="breadcrumb-item">
+      <a href="{% url 'task-detail' task.pk %}">{{ task.title }}</a>
+    </li>
+    <li class="breadcrumb-item active">Delete</li>
+  </ol>
+</nav>
+
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card border-danger">
+
+      <div class="card-header bg-danger text-white">
+        <h4 class="mb-0"><i class="bi bi-exclamation-triangle me-2"></i>Confirm Deletion</h4>
+      </div>
+
+      <div class="card-body">
+        <p class="fs-5">
+          Are you sure you want to delete the task:
+        </p>
+        <blockquote class="blockquote border-start border-danger ps-3">
+          <p class="fw-bold mb-1">{{ task.title }}</p>
+          {% if task.description %}
+            <footer class="blockquote-footer text-muted">
+              {{ task.description|truncatechars:100 }}
+            </footer>
+          {% endif %}
+        </blockquote>
+        <p class="text-danger fw-semibold">This action cannot be undone.</p>
+
+        <!--
+          The actual deletion happens when the form is submitted (POST request).
+          Django's DeleteView checks for a POST and then calls .delete() on the object.
+        -->
+        <form method="post">
+          {% csrf_token %}
+          <div class="d-flex gap-3">
+            <button type="submit" class="btn btn-danger">
+              <i class="bi bi-trash me-1"></i>Yes, delete it
+            </button>
+            <a href="{% url 'task-detail' task.pk %}" class="btn btn-outline-secondary">
+              Cancel
+            </a>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% comment %}
+  task_form.html — Shared template for Create and Edit views.
+
+  Context variables:
+    form         — TaskForm instance (bound on POST, unbound on GET)
+    form_title   — "Create New Task" or "Edit Task: <name>"
+    submit_label — "Create Task" or "Save Changes"
+    object       — Exists only when editing; the Task being edited
+{% endcomment %}
+
+{% block title %}{{ form_title }} — Task Manager{% endblock %}
+
+{% block content %}
+
+<!-- ── Breadcrumb ─────────────────────────────────────────────────── -->
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'task-list' %}">Tasks</a></li>
+    {% if object %}
+      <!-- Editing: link back to the task detail page -->
+      <li class="breadcrumb-item">
+        <a href="{% url 'task-detail' object.pk %}">{{ object.title }}</a>
+      </li>
+    {% endif %}
+    <li class="breadcrumb-item active">{{ form_title }}</li>
+  </ol>
+</nav>
+
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card">
+
+      <div class="card-header">
+        <h4 class="mb-0">{{ form_title }}</h4>
+      </div>
+
+      <div class="card-body">
+        <!--
+          The form must use method="post" for data submission.
+          {% csrf_token %} inserts a hidden token field that Django uses to
+          prevent Cross-Site Request Forgery (CSRF) attacks.
+        -->
+        <form method="post" novalidate>
+          {% csrf_token %}
+
+          <!-- Title -->
+          <div class="mb-3">
+            <label for="{{ form.title.id_for_label }}" class="form-label fw-semibold">
+              Title <span class="text-danger">*</span>
+            </label>
+            {{ form.title }}
+            <!-- Show validation errors for this field if any -->
+            {% if form.title.errors %}
+              <div class="invalid-feedback d-block">
+                {{ form.title.errors|join:", " }}
+              </div>
+            {% endif %}
+          </div>
+
+          <!-- Description -->
+          <div class="mb-3">
+            <label for="{{ form.description.id_for_label }}" class="form-label fw-semibold">
+              Description
+            </label>
+            {{ form.description }}
+            {% if form.description.errors %}
+              <div class="invalid-feedback d-block">
+                {{ form.description.errors|join:", " }}
+              </div>
+            {% endif %}
+          </div>
+
+          <!-- Status and Priority side by side on wider screens -->
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label for="{{ form.status.id_for_label }}" class="form-label fw-semibold">
+                Status
+              </label>
+              {{ form.status }}
+              {% if form.status.errors %}
+                <div class="invalid-feedback d-block">{{ form.status.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+            <div class="col-sm-6">
+              <label for="{{ form.priority.id_for_label }}" class="form-label fw-semibold">
+                Priority
+              </label>
+              {{ form.priority }}
+              {% if form.priority.errors %}
+                <div class="invalid-feedback d-block">{{ form.priority.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Due Date -->
+          <div class="mb-4">
+            <label for="{{ form.due_date.id_for_label }}" class="form-label fw-semibold">
+              Due Date <span class="text-muted fw-normal">(optional)</span>
+            </label>
+            {{ form.due_date }}
+            {% if form.due_date.errors %}
+              <div class="invalid-feedback d-block">{{ form.due_date.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+
+          <!-- Non-field errors (e.g. database constraint violations) -->
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+              {{ form.non_field_errors|join:", " }}
+            </div>
+          {% endif %}
+
+          <!-- Submit / Cancel -->
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-success">
+              <i class="bi bi-check-lg me-1"></i>{{ submit_label }}
+            </button>
+            <!-- Cancel goes back to the detail page (edit) or list (create) -->
+            {% if object %}
+              <a href="{% url 'task-detail' object.pk %}" class="btn btn-outline-secondary">
+                Cancel
+              </a>
+            {% else %}
+              <a href="{% url 'task-list' %}" class="btn btn-outline-secondary">
+                Cancel
+              </a>
+            {% endif %}
+          </div>
+
+        </form>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}

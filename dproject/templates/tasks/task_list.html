@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% comment %}
+  task_list.html — Home page showing all tasks.
+
+  Context variables provided by TaskListView:
+    tasks            — paginated queryset of Task objects
+    page_obj         — Django Paginator page object
+    count_todo       — number of To Do tasks
+    count_in_progress — number of In Progress tasks
+    count_done       — number of Done tasks
+    current_status, current_priority, current_q — active filter values
+    status_choices, priority_choices             — for the filter dropdowns
+{% endcomment %}
+
+{% block title %}Tasks — Task Manager{% endblock %}
+
+{% block content %}
+
+<!-- ── Status summary ─────────────────────────────────────────────── -->
+<div class="mb-4 text-muted small">
+  <!-- Inline count pills — clicking each filters the list by that status -->
+  <a href="?status=todo" class="text-decoration-none me-3">
+    <span class="badge bg-secondary">{{ count_todo }}</span> To Do
+  </a>
+  <a href="?status=in_progress" class="text-decoration-none me-3">
+    <span class="badge bg-primary">{{ count_in_progress }}</span> In Progress
+  </a>
+  <a href="?status=done" class="text-decoration-none">
+    <span class="badge bg-success">{{ count_done }}</span> Done
+  </a>
+</div>
+
+<!-- ── Filter / search bar ────────────────────────────────────────── -->
+<!--
+  All filters are regular GET parameters so the URL remains bookmarkable.
+  Example: /?status=todo&priority=high&q=report
+-->
+<form method="get" class="card card-body mb-4">
+  <div class="row g-2 align-items-end">
+
+    <!-- Keyword search -->
+    <div class="col-md-4">
+      <label for="q" class="form-label fw-semibold">Search</label>
+      <input
+        type="text"
+        id="q"
+        name="q"
+        class="form-control"
+        placeholder="Search title or description…"
+        value="{{ current_q }}"
+      />
+    </div>
+
+    <!-- Status filter -->
+    <div class="col-md-3">
+      <label for="status" class="form-label fw-semibold">Status</label>
+      <select id="status" name="status" class="form-select">
+        <option value="">All statuses</option>
+        {% for value, label in status_choices %}
+          <option value="{{ value }}" {% if current_status == value %}selected{% endif %}>
+            {{ label }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Priority filter -->
+    <div class="col-md-3">
+      <label for="priority" class="form-label fw-semibold">Priority</label>
+      <select id="priority" name="priority" class="form-select">
+        <option value="">All priorities</option>
+        {% for value, label in priority_choices %}
+          <option value="{{ value }}" {% if current_priority == value %}selected{% endif %}>
+            {{ label }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Buttons -->
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-primary flex-grow-1">
+        <i class="bi bi-funnel"></i> Filter
+      </button>
+      <a href="{% url 'task-list' %}" class="btn btn-outline-secondary" title="Clear filters">
+        <i class="bi bi-x-lg"></i>
+      </a>
+    </div>
+
+  </div>
+</form>
+
+<!-- ── Task list ──────────────────────────────────────────────────── -->
+{% if tasks %}
+
+  <div class="row g-3">
+    {% for task in tasks %}
+    <!--
+      Each task is rendered as a Bootstrap card.
+      The 'overdue' CSS class adds a red left border (defined in base.html).
+    -->
+    <div class="col-12">
+      <div class="card task-card {% if task.is_overdue %}overdue{% endif %}">
+        <div class="card-body">
+
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+
+            <!-- Task title links to the detail page -->
+            <div>
+              <h5 class="card-title mb-1">
+                <a href="{% url 'task-detail' task.pk %}" class="text-decoration-none text-dark">
+                  {{ task.title }}
+                </a>
+              </h5>
+              {% if task.description %}
+                <!-- Truncate long descriptions to 120 characters -->
+                <p class="card-text text-muted small mb-0">
+                  {{ task.description|truncatechars:120 }}
+                </p>
+              {% endif %}
+            </div>
+
+            <!-- Action buttons -->
+            <div class="d-flex gap-2 flex-shrink-0">
+              <a href="{% url 'task-edit' task.pk %}" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-pencil"></i>
+              </a>
+              <a href="{% url 'task-delete' task.pk %}" class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-trash"></i>
+              </a>
+            </div>
+
+          </div>
+
+          <!-- Badges row -->
+          <div class="mt-2 d-flex flex-wrap gap-2 align-items-center">
+
+            <!-- Status badge -->
+            <span class="badge {{ task.status_badge_class }}">
+              {{ task.get_status_display }}
+            </span>
+
+            <!-- Priority badge -->
+            <span class="badge {{ task.priority_badge_class }}">
+              {{ task.get_priority_display }} Priority
+            </span>
+
+            <!-- Due date (with overdue warning) -->
+            {% if task.due_date %}
+              <small class="text-{% if task.is_overdue %}danger fw-bold{% else %}muted{% endif %}">
+                <i class="bi bi-calendar{% if task.is_overdue %}-x{% endif %} me-1"></i>
+                Due {{ task.due_date }}
+                {% if task.is_overdue %} — Overdue!{% endif %}
+              </small>
+            {% endif %}
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- ── Pagination controls ──────────────────────────────────────── -->
+  {% if page_obj.has_other_pages %}
+  <nav class="mt-4" aria-label="Task list pagination">
+    <ul class="pagination justify-content-center">
+
+      <!-- Previous page link -->
+      {% if page_obj.has_previous %}
+        <li class="page-item">
+          <a
+            class="page-link"
+            href="?page={{ page_obj.previous_page_number }}&status={{ current_status }}&priority={{ current_priority }}&q={{ current_q }}"
+          >&laquo;</a>
+        </li>
+      {% else %}
+        <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+      {% endif %}
+
+      <!-- Page number buttons -->
+      {% for num in page_obj.paginator.page_range %}
+        <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+          <a
+            class="page-link"
+            href="?page={{ num }}&status={{ current_status }}&priority={{ current_priority }}&q={{ current_q }}"
+          >{{ num }}</a>
+        </li>
+      {% endfor %}
+
+      <!-- Next page link -->
+      {% if page_obj.has_next %}
+        <li class="page-item">
+          <a
+            class="page-link"
+            href="?page={{ page_obj.next_page_number }}&status={{ current_status }}&priority={{ current_priority }}&q={{ current_q }}"
+          >&raquo;</a>
+        </li>
+      {% else %}
+        <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+      {% endif %}
+
+    </ul>
+  </nav>
+  {% endif %}
+
+{% else %}
+  <!-- Empty state shown when no tasks match the current filters -->
+  <div class="text-center py-5 text-muted">
+    <i class="bi bi-inbox fs-1 d-block mb-3"></i>
+    <p class="fs-5">No tasks found.</p>
+    {% if current_status or current_priority or current_q %}
+      <a href="{% url 'task-list' %}" class="btn btn-outline-secondary me-2">Clear filters</a>
+    {% endif %}
+    <a href="{% url 'task-create' %}" class="btn btn-success">
+      <i class="bi bi-plus-lg me-1"></i>Create your first task
+    </a>
+  </div>
+{% endif %}
+
+{% endblock %}
