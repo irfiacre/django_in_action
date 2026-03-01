@@ -112,12 +112,6 @@
                   {{ task.title }}
                 </a>
               </h5>
-              {% if task.description %}
-                <!-- Truncate long descriptions to 120 characters -->
-                <p class="card-text text-muted small mb-0">
-                  {{ task.description|truncatechars:120 }}
-                </p>
-              {% endif %}
             </div>
 
             <!-- Action buttons -->
